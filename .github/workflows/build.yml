@@ -46,14 +46,15 @@ jobs:
         run: python -m pip install --upgrade pip pyinstaller
 
       - name: Build death-1c.exe
+        shell: pwsh
         run: |
           pyinstaller --onefile --console --name death-1c main.py
-          mkdir release-win64
-          copy dist\death-1c.exe release-win64\
-          copy config.example.json release-win64\
-          copy README.md release-win64\
-          xcopy /E /I docs release-win64\docs
-          xcopy /E /I deploy release-win64\deploy
+          New-Item -ItemType Directory -Force -Path release-win64 | Out-Null
+          Copy-Item dist\death-1c.exe release-win64\
+          Copy-Item config.example.json release-win64\
+          Copy-Item README.md release-win64\
+          Copy-Item -Recurse docs release-win64\docs
+          Copy-Item -Recurse deploy release-win64\deploy
 
       - name: Smoke test built executable
         run: .\release-win64\death-1c.exe --demo --once --dry-run
