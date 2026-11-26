@@ -1,7 +1,7 @@
 import unittest
 from datetime import datetime
 
-from death_1c.rac_client import RacParser
+from death_1c.rac_client import RacClient, RacParser
 
 
 SAMPLE_CLUSTER_OUT = """
@@ -90,6 +90,15 @@ class RacParserTests(unittest.TestCase):
         self.assertEqual(s1.user_name, "")
         self.assertIsNone(s1.last_active_at)
         self.assertFalse(s1.hibernate)
+
+    def test_decode_output_utf8_cp866_and_cp1251(self) -> None:
+        sample = (
+            "Ошибка соединения с сервером localhost:1545. "
+            "Подключение не установлено, т.к. конечный компьютер отверг запрос на подключение"
+        )
+        self.assertEqual(RacClient._decode_output(sample.encode("utf-8")), sample)
+        self.assertEqual(RacClient._decode_output(sample.encode("cp866")), sample)
+        self.assertEqual(RacClient._decode_output(sample.encode("cp1251")), sample)
 
 
 if __name__ == "__main__":

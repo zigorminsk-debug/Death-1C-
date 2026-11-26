@@ -191,12 +191,40 @@ class RacClient(BaseRacClient):
         self.timeout_sec = timeout_sec
 
     @staticmethod
-    def _decode_output(data: bytes) -> str:
-        for encoding in ("utf-8", "cp1251", "cp866"):
+    def _cyrillic_score(text: str) -> int:
+        score = 0
+        for ch in text:
+            code = ord(ch)
+            # Standard Russian Cyrillic: А-Я, а-я, Ё, ё
+            if 0x0410 <= code <= 0x044F or code in (0x0401, 0x0451):
+                score += 3
+            elif ch in " .,:-_()[]{}/\\'\"\n\r\t0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ":
+                score += 1
+            # Penalize box-drawing (cp1251 read as cp866) and non-Russian cp1251 glyphs/soft-hyphens (cp866 read as cp1251)
+            elif 0x2500 <= code <= 0x259F or code in (0x00A0, 0x00AD, 0x00AE, 0x00A9, 0x00AC, 0x00A4, 0x00A7) or 0x0402 <= code <= 0x040F or 0x0452 <= code <= 0x045F or 0x0490 <= code <= 0x0491:
+                score -= 5
+        return score
+
+    @classmethod
+    def _decode_output(cls, data: bytes) -> str:
+        if not data:
+            return ""
+        try:
+            return data.decode("utf-8")
+        except UnicodeDecodeError:
+            pass
+
+        candidates: list[tuple[int, str]] = []
+        for encoding in ("cp866", "cp1251"):
             try:
-                return data.decode(encoding)
+                decoded = data.decode(encoding)
+                candidates.append((cls._cyrillic_score(decoded), decoded))
             except UnicodeDecodeError:
                 continue
+
+        if candidates:
+            candidates.sort(key=lambda item: item[0], reverse=True)
+            return candidates[0][1]
         return data.decode("utf-8", errors="replace")
 
     def _run(self, args: list[str]) -> str:
@@ -223,8 +251,25 @@ class RacClient(BaseRacClient):
         stdout = self._decode_output(proc.stdout)
         stderr = self._decode_output(proc.stderr)
         if proc.returncode != 0:
-            msg = stderr.strip() or stdout.strip() or f"exit code {proc.returncode}"
-            raise RacError(f"`rac` failed ({proc.returncode}): {msg}")
+            code = proc.returncode
+            # Normalize unsigned 32-bit exit codes on Windows (e.g. 4294967295 -> -1)
+            signed_code = code - 0x100000000 if code > 0x7FFFFFFF else code
+            msg = stderr.strip() or stdout.strip() or f"exit code {signed_code}"
+            hint = ""
+            lower_msg = msg.lower()
+            if (
+                signed_code == -1
+                or "отверг запрос на подключение" in lower_msg
+                or "connection refused" in lower_msg
+                or "ошибка соединения" in lower_msg
+            ):
+                hint = (
+                    f" | Подсказка: служба RAS ({self.ras_address}) недоступна. "
+                    "Убедитесь, что на сервере 1С запущена служба `ras` на порту 1545, "
+                    "и укажите адрес сервера в `config.json` (`ras_address`) или через `--ras <IP>:1545` "
+                    "(для теста без 1С запустите с `--demo`)."
+                )
+            raise RacError(f"`rac` failed ({signed_code}): {msg}{hint}")
         return stdout
 
     @staticmethod

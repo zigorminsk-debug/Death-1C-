@@ -52,6 +52,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path release-win64 | Out-Null
           Copy-Item dist\death-1c.exe release-win64\
           Copy-Item config.example.json release-win64\
+          Copy-Item deploy\start-demo-web.bat release-win64\
           Copy-Item README.md release-win64\
           Copy-Item -Recurse docs release-win64\docs
           Copy-Item -Recurse deploy release-win64\deploy

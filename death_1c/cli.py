@@ -5,6 +5,7 @@ import json
 import logging
 import signal
 import sys
+from pathlib import Path
 from typing import Optional
 
 from .config import AppConfig
@@ -100,12 +101,23 @@ def create_client(cfg: AppConfig) -> BaseRacClient:
     )
 
 
+def discover_default_config_path() -> Optional[str]:
+    candidates = [Path.cwd() / "config.json"]
+    if getattr(sys, "frozen", False):
+        candidates.append(Path(sys.executable).resolve().parent / "config.json")
+    for candidate in candidates:
+        if candidate.is_file():
+            return str(candidate)
+    return None
+
+
 def main(argv: Optional[list[str]] = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
 
+    config_path = args.config or discover_default_config_path()
     try:
-        cfg = AppConfig.load(args.config)
+        cfg = AppConfig.load(config_path)
         cfg = apply_cli_overrides(cfg, args)
     except (FileNotFoundError, ValueError, json.JSONDecodeError) as exc:
         print(f"Configuration error: {exc}", file=sys.stderr)
