@@ -1,0 +1,14 @@
+[Unit]
+Description=Death-1C Duplicate 1C Session Terminator
+After=network.target
+
+[Service]
+Type=simple
+User=usr1cv8
+WorkingDirectory=/opt/death-1c
+ExecStart=/usr/bin/python3 /opt/death-1c/main.py --config /opt/death-1c/config.json
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

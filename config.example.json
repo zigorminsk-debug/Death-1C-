@@ -1,0 +1,34 @@
+{
+  "rac_path": "/opt/1cv8/x86_64/current/rac",
+  "ras_address": "localhost:1545",
+  "cluster_id": "",
+  "cluster_user": "",
+  "cluster_pwd": "",
+  "rac_timeout_sec": 30,
+
+  "poll_interval_sec": 15,
+  "dry_run": true,
+
+  "target_app_ids": ["1CV8C", "1CV8", "WebClient"],
+  "ignore_users": ["", "DefUser", "Администратор"],
+  "include_infobases": [],
+  "exclude_infobases": [],
+  "group_by": "infobase_user",
+  "max_sessions_per_user": 1,
+  "user_limits": {
+    "ГлавныйБухгалтер": 2
+  },
+
+  "min_newest_age_sec": 5,
+  "only_hibernated": false,
+  "protect_active_dbms": false,
+  "zombie_after_sec": 60,
+
+  "error_message": "Сеанс завершен автоматически: обнаружен более новый дублирующий сеанс.",
+  "audit_log_path": "logs/terminations.jsonl",
+  "log_level": "INFO",
+
+  "web_enabled": true,
+  "web_host": "0.0.0.0",
+  "web_port": 8080
+}
